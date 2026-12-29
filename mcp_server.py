@@ -1,7 +1,8 @@
 import json
 from datetime import datetime, timedelta
 from pathlib import Path
-from langchain_core.tools import tool
+
+from mcp.server import MCPServer
 
 
 # Define paths to the JSON files
@@ -10,8 +11,9 @@ COURSES_FILE = DATA_DIR / "courses.json"
 ASSIGNMENTS_FILE = DATA_DIR / "assignments.json"
 NOTE_FILE = DATA_DIR / "notes.json"
 
+mcp = MCPServer("ToolsServer")
 
-@tool
+@mcp.tool()
 def get_today() -> str:
     """
     Function Purpose: Returns today's date.
@@ -21,7 +23,7 @@ def get_today() -> str:
     return str(datetime.now().date())
 
 
-@tool
+@mcp.tool()
 def get_courses() -> list | str:
     """
     Function Purpose: Returns all courses.
@@ -44,7 +46,7 @@ def get_courses() -> list | str:
         return f"Error accessing file: {error}"
 
 
-@tool
+@mcp.tool()
 def get_assignments(course_name: str) -> list | str:
     """
     Function Purpose: Returns assignments for a specific course.
@@ -74,7 +76,7 @@ def get_assignments(course_name: str) -> list | str:
         return f"Error accessing file: {error}"
 
 
-@tool
+@mcp.tool()
 def get_upcoming_deadlines(days: int) -> list | str:
     """
     Function Purpose: Returns assignments due within a given number of days.
@@ -116,7 +118,7 @@ def get_upcoming_deadlines(days: int) -> list | str:
         return f"Error accessing file: {error}"
 
 
-@tool
+@mcp.tool()
 def add_course(name: str, lecturer: str, credits: float) -> str:
     """
     Function Purpose: Saves a new course.
@@ -124,7 +126,7 @@ def add_course(name: str, lecturer: str, credits: float) -> str:
     Input: Course name, lecturer and number of credits.
     """
     try:
-        courses = get_courses.invoke({})
+        courses = get_courses()
 
         if isinstance(courses, str):
             return courses
@@ -156,7 +158,7 @@ def add_course(name: str, lecturer: str, credits: float) -> str:
         return f"Error accessing file: {error}"
 
 
-@tool
+@mcp.tool()
 def add_assignment(course_name: str,title: str,due_date: str,weight: int) -> str:
     """
     Function Purpose: Saves a new assignment for a course.
@@ -180,7 +182,7 @@ def add_assignment(course_name: str,title: str,due_date: str,weight: int) -> str
 
         # Verifying that the new assignment has a related existing course
         # Getting the courses list to search for the course
-        courses = get_courses.invoke({})
+        courses = get_courses()
 
         # If loading the courses failed, return the error message
         if isinstance(courses, str):
@@ -206,7 +208,7 @@ def add_assignment(course_name: str,title: str,due_date: str,weight: int) -> str
         return f"Error accessing file: {error}"
 
 
-@tool
+@mcp.tool()
 def add_note(course_name: str, note: str) -> str:
     """
     Function Purpose: Saves a note about a course.
@@ -241,22 +243,7 @@ def add_note(course_name: str, note: str) -> str:
 
 
 def main():
-    print(get_courses.invoke({}))
-    print(get_today.invoke({}))
-    # Should be rejected: the course already exists
-    print(
-        add_course.invoke({"name": "אתיקה", "lecturer": "ד״ר דוד שטטר", "credits": 2})
-    )
-
-    # Should be rejected: the course doesn't exist
-    print(
-        add_assignment.invoke({
-            "course_name": "מערכות הפעלה",
-            "title": "תרגיל 1",
-            "due_date": "2027-01-20",
-            "weight": 5
-        })
-    )
+    mcp.run(transport = 'streamable-http',port = 8001,host = 'localhost')
 
 
 if __name__ == "__main__":
