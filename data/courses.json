@@ -13,5 +13,20 @@
         "name": "ComputerNetworks",
         "lecturer": "Binsky",
         "credits": 3.5
+    },
+    {
+        "name": "אתיקה",
+        "lecturer": "ד״ר דוד שטטר",
+        "credits": 2.0
+    },
+    {
+        "name": "תכנות מונחה עצמים",
+        "lecturer": "קרן כליף",
+        "credits": 3.0
+    },
+    {
+        "name": "C Programming",
+        "lecturer": "אפרת מורג",
+        "credits": 3.0
     }
 ]
