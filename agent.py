@@ -1,6 +1,9 @@
+from logging import config
 from typing import Any
 import asyncio
 from dotenv import load_dotenv
+import sys
+from pathlib import Path
 
 load_dotenv()
 
@@ -8,7 +11,7 @@ from langchain_anthropic import ChatAnthropic
 from langchain.agents import create_agent
 from langchain.mcp import MCPAdapter
 
-SERVER = "http://localhost:8001/mcp"
+SERVER =  Path(__file__).parent / "mcp_server.py"
 # Getting the tools from the mcp server
 
 model = ChatAnthropic(model="claude-sonnet-4-6")
@@ -65,7 +68,16 @@ async def chat(agent):
 async def main():
 
     # Getting the tools from mcp server
-    async with MCPAdapter(SERVER) as adapter:
+    config = {
+        "mcpServers": {
+            "courses": {
+                "command": sys.executable,
+                "args": [str(SERVER), "stdio"]
+            }
+        }
+    }
+
+    async with MCPAdapter(config) as adapter:
         # Storing the tools in a variable
         tools_list = await adapter.list_tools()
 

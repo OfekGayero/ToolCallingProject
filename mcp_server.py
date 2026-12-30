@@ -1,9 +1,9 @@
 import json
+import sys
 from datetime import datetime, timedelta
 from pathlib import Path
 
 from mcp.server import MCPServer
-
 
 # Define paths to the JSON files
 DATA_DIR = Path(__file__).parent / "data"
@@ -243,8 +243,18 @@ def add_note(course_name: str, note: str) -> str:
 
 
 def main():
-    mcp.run(transport = 'streamable-http',port = 8001,host = 'localhost')
+    # Option to run the server locally,
+    # mcp.run(transport = 'streamable-http',port = 8001,host = 'localhost')
 
+    # Option to run the server with stdio
+    if len(sys.argv) > 1 and sys.argv[1] == "stdio":
+        mcp.run(transport="stdio")
+    else:
+        mcp.run(
+            transport="streamable-http",
+            port=8001,
+            host="localhost"
+        )
 
 if __name__ == "__main__":
     main()
