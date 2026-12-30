@@ -60,7 +60,8 @@ async def run_with_mcp(user_message: str):
                             tool_results.append({
                                 "type": "tool_result",
                                 "tool_use_id": block.id,
-                                "content": result.content[0].text,
+                                "content":
+                                result.model_dump_json(by_alias=True,exclude_none=True)
                             })
 
                     messages.append({
