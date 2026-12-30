@@ -11,23 +11,13 @@ from langchain.mcp import MCPAdapter
 SERVER = "http://localhost:8001/mcp"
 # Getting the tools from the mcp server
 
-async def run_with_mcp(user_message: str,tools_list:list):
+model = ChatAnthropic(model="claude-sonnet-4-6")
+
+
+
+async def run_with_mcp(user_message: str,tools_list:list,agent):
     print(f"User: {user_message}\n")
 
-    model = ChatAnthropic(model="claude-sonnet-4-6")
-
-    # Create the agent
-    agent = create_agent(
-        model=model,
-        tools= tools_list,
-        system_prompt=(
-            "You are a helpful course management assistant. "
-            "Use the available tools to manage courses, assignments and notes. "
-            "Do not add a course that already exists. "
-            "Do not add an assignment to a course that does not exist. "
-            "Answer in the user's language."
-        )
-    )
     # The conversation sent to the agent, starting with the user's request
     agent_input: Any = {
         "messages": [
@@ -46,20 +36,62 @@ async def run_with_mcp(user_message: str,tools_list:list):
 
     print("Answer:", result["messages"][-1].content)
 
+# Interactive chat with the llm to get results based on the data and operations in mcp server
+async def chat(agent):
+    # List of messages the user prompted through the conversation
+    messages = []
+
+    while True:
+        request = input("Enter a message to send: ")
+
+        if request.strip().lower() == "exit":
+            break
+
+        messages.append({
+            "role": "user",
+            "content": request
+        })
+
+        print("Messages sent:", len(messages))
+
+        result = await agent.ainvoke({
+            "messages": messages
+        })
+
+        messages = result["messages"]
+
+        print("Answer:", messages[-1].content)
 
 async def main():
+
     # Getting the tools from mcp server
     async with MCPAdapter(SERVER) as adapter:
         # Storing the tools in a variable
         tools_list = await adapter.list_tools()
 
+    # Create the agent
+    agent = create_agent(
+        model=model,
+        tools=tools_list,
+        system_prompt=(
+            "You are a helpful course management assistant. "
+            "Use the available tools to manage courses, assignments and notes. "
+            "Do not add a course that already exists. "
+            "Do not add an assignment to a course that does not exist. "
+            "Answer in the user's language."
+        )
+    )
+
+    # Starting conversation with llm
+    await chat(agent)
+
     #Stage 3
-    await run_with_mcp("אילו קורסים אני לומד?", tools_list)
-    await run_with_mcp("הוסיפו את הקורס אתיקה, מרצה ד״ר דוד שטטר, 2 נק״ז", tools_list)
-    await run_with_mcp("לקורס אתיקה הוסיפו מטלה ‘תרגיל בית 1’ לתאריך 15.1, משקל 10", tools_list)
-    await run_with_mcp("הוסיפו את הקורס אתיקה שוב",tools_list)
-    await run_with_mcp("לקורס מערכות הפעלה הוסיפו מטלה ‘תרגיל 1’ לתאריך 20.1, משקל 5",tools_list)
-    await run_with_mcp("מה צריך להגיש בחודש הקרוב?", tools_list)
+    # await run_with_mcp("אילו קורסים אני לומד?", tools_list)
+    # await run_with_mcp("הוסיפו את הקורס אתיקה, מרצה ד״ר דוד שטטר, 2 נק״ז", tools_list)
+    # await run_with_mcp("לקורס אתיקה הוסיפו מטלה ‘תרגיל בית 1’ לתאריך 15.1, משקל 10", tools_list)
+    # await run_with_mcp("הוסיפו את הקורס אתיקה שוב",tools_list)
+    # await run_with_mcp("לקורס מערכות הפעלה הוסיפו מטלה ‘תרגיל 1’ לתאריך 20.1, משקל 5",tools_list)
+    # await run_with_mcp("מה צריך להגיש בחודש הקרוב?", tools_list)
 
     # Stage 4
 
